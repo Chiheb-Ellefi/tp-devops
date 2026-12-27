@@ -1,0 +1,33 @@
+name: CI                                  # nom affiché dans l'onglet Actions
+on:                                       # événements déclencheurs
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:                      # lancement manuel
+jobs:
+  test:                                   # job 1 : intégration continue
+    name: Lint et tests
+    runs-on: ubuntu-latest                # machine virtuelle neuve
+    steps:
+      - uses: actions/checkout@v4         # récupère le code
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'          # guillemets obligatoires
+          cache: pip                      # cache des paquets
+      - run: pip install -r requirements.txt
+      - run: flake8 app/ tests/ --max-line-length=120    # analyse statique
+      - run: pytest tests/ -v --cov=app --cov-report=term-missing
+  deploy:                                 # job 2 : déploiement (simulé)
+    name: Déploiement staging
+    needs: test                           # seulement si test réussit
+    if: github.ref == 'refs/heads/main'   # seulement sur main
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Simuler un déploiement
+        run: |
+          echo "Déploiement de la version ${{ github.sha }} vers staging..."
+          echo "Auteur du commit : ${{ github.actor }}"
+          echo "Déploiement terminé."

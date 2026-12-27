@@ -1,0 +1,26 @@
+services:
+  api:                              # l'API FastAPI
+    build: .
+    image: tp-api:1.0               # réutilisée au TP 3
+    ports: ["8000:8000"]            # hôte:conteneur
+    environment:
+      - DATABASE_URL=postgresql://user:pass@db:5432/appdb   # « db » = nom du service
+    depends_on:
+      db:
+        condition: service_healthy  # attendre que PostgreSQL soit prêt
+    restart: unless-stopped
+  db:                               # PostgreSQL
+    image: postgres:15
+    environment:                    # identifiants de TP uniquement
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=pass
+      - POSTGRES_DB=appdb
+    volumes:
+      - db_data:/var/lib/postgresql/data   # persistance
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d appdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  db_data:
